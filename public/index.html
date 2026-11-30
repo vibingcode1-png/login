@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Titus Vision Interactive Login Preview</title>
+  <title>Titus Vision Received Logs</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -14,10 +14,10 @@
       padding: 16px;
     }
     .wrap {
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
     }
-    .top-bar {
+    .bar {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 10px;
@@ -33,7 +33,7 @@
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 11px 20px;
+      padding: 10px 18px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: bold;
@@ -41,7 +41,7 @@
     }
     .btn-login:hover { background: #1d4ed8; }
     .btn-login:disabled { background: #475569; cursor: not-allowed; }
-    .btn-reset {
+    .btn-clear {
       background: #334155;
       color: #e2e8f0;
       border: none;
@@ -50,192 +50,62 @@
       font-size: 13px;
       cursor: pointer;
     }
-    .preview-window {
-      background: #f1f5f9;
-      color: #0f172a;
+    .log-box {
+      background: #020617;
+      border: 1px solid #334155;
       border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #cbd5e1;
-    }
-    .browser-bar {
-      background: #e2e8f0;
-      padding: 8px 12px;
-      font-size: 12px;
-      color: #334155;
-      border-bottom: 1px solid #cbd5e1;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      word-break: break-all;
-    }
-    .screen {
-      padding: 24px 18px;
-      min-height: 340px;
-    }
-    .login-box {
-      max-width: 360px;
-      margin: 12px auto;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 20px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-    }
-    .login-box h3 {
-      margin: 0 0 14px;
-      font-size: 18px;
-      color: #0f172a;
-    }
-    .field {
-      margin-bottom: 12px;
-    }
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: bold;
-      color: #475569;
-      margin-bottom: 4px;
-    }
-    .field input {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1px solid #94a3b8;
-      border-radius: 6px;
-      font-size: 14px;
-      background: #f8fafc;
-      color: #0f172a;
-    }
-    .status-line {
-      margin-top: 10px;
-      font-size: 13px;
-      color: #1d4ed8;
-      font-weight: bold;
-      min-height: 18px;
-    }
-    .dash-card {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 18px;
-    }
-    .ok-pill {
-      display: inline-block;
-      background: #dcfce7;
-      color: #166534;
-      font-weight: bold;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    .err-pill {
-      display: inline-block;
-      background: #fee2e2;
-      color: #991b1b;
-      font-weight: bold;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 10px 0 14px;
-    }
-    .chip {
-      background: #e2e8f0;
-      color: #0f172a;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-    }
-    pre {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      overflow-x: auto;
-      max-height: 240px;
-      margin: 10px 0 0;
-    }
-    a.ext-link {
-      color: #1d4ed8;
-      font-size: 12px;
-      text-decoration: none;
-      font-weight: bold;
+      padding: 14px;
+      min-height: 380px;
+      max-height: 75vh;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="top-bar">
+    <div class="bar">
       <div>
-        <strong>Titus Vision Live Preview</strong>
+        <strong>Received Logs from vision.hmwsinc.com:4200</strong>
         <div style="font-size: 12px; color: #94a3b8;">User: <code>hanz</code> | Pass: <code>123456789</code></div>
       </div>
       <div style="display: flex; gap: 8px;">
-        <button id="resetBtn" class="btn-reset" type="button">Reset to Login</button>
+        <button id="clearBtn" class="btn-clear" type="button">Clear Logs</button>
         <button id="loginBtn" class="btn-login" type="button">Log In</button>
       </div>
     </div>
 
-    <div class="preview-window">
-      <div class="browser-bar">
-        <span id="previewUrl">https://vision.hmwsinc.com:4200/#/login</span>
-        <a class="ext-link" href="https://vision.hmwsinc.com:4200/#/login" target="_blank" rel="noopener noreferrer">Open Site ↗</a>
-      </div>
-
-      <div id="previewScreen" class="screen">
-        <div class="login-box">
-          <h3>Titus Vision Login</h3>
-          <div class="field">
-            <label for="userInput">Employee / Username</label>
-            <input id="userInput" type="text" value="hanz" readonly />
-          </div>
-          <div class="field">
-            <label for="passInput">Password</label>
-            <input id="passInput" type="password" value="123456789" readonly />
-          </div>
-          <button id="innerLoginBtn" class="btn-login" type="button" style="width: 100%;">Log In</button>
-          <div id="liveActionText" class="status-line">Ready: Nasa login screen pa.</div>
-        </div>
-      </div>
-    </div>
+    <div id="logBox" class="log-box">[Waiting for received logs from website...]</div>
   </div>
 
   <script>
     const loginBtn = document.getElementById('loginBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const previewUrl = document.getElementById('previewUrl');
-    const previewScreen = document.getElementById('previewScreen');
+    const clearBtn = document.getElementById('clearBtn');
+    const logBox = document.getElementById('logBox');
 
-    const initialLoginHtml = previewScreen.innerHTML;
     let currentUuid = null;
+    let firstClick = true;
 
-    function bindInnerEvents() {
-      const innerBtn = document.getElementById('innerLoginBtn');
-      if (innerBtn) {
-        innerBtn.addEventListener('click', runLogin);
+    function appendBlock(text) {
+      if (firstClick) {
+        logBox.textContent = '';
+        firstClick = false;
       }
+      logBox.textContent += (logBox.textContent ? '\n\n' : '') + text;
+      logBox.scrollTop = logBox.scrollHeight;
     }
 
-    function resetToLoginScreen() {
-      previewUrl.textContent = 'https://vision.hmwsinc.com:4200/#/login';
-      previewScreen.innerHTML = initialLoginHtml;
-      bindInnerEvents();
-    }
+    clearBtn.addEventListener('click', () => {
+      logBox.textContent = '';
+      firstClick = false;
+    });
 
-    async function runLogin() {
+    loginBtn.addEventListener('click', async () => {
       loginBtn.disabled = true;
-      const innerBtn = document.getElementById('innerLoginBtn');
-      if (innerBtn) innerBtn.disabled = true;
-
-      const actionText = document.getElementById('liveActionText');
-      if (actionText) actionText.textContent = 'Requesting fresh UUID and logging in as hanz...';
 
       try {
         const res = await fetch('/api/trigger-login', {
@@ -245,52 +115,25 @@
         });
         const data = await res.json();
 
-        if (data.loggedIn) {
-          currentUuid = data.uuid || currentUuid;
-          previewUrl.textContent = `https://vision.hmwsinc.com:4200/#/dashboard?user=${encodeURIComponent(data.user)}`;
-          const collections = (data.employee?.collections || [])
-            .map((c) => `<span class="chip">${c.name}</span>`)
-            .join('');
+        if (data.loggedIn && data.uuid) {
+          currentUuid = data.uuid;
+        }
 
-          previewScreen.innerHTML = `
-            <div class="dash-card">
-              <span class="ok-pill">LOGGED IN</span>
-              <h3 style="margin: 4px 0 8px;">Welcome, ${data.employee?.name || data.user}</h3>
-              <div style="font-size: 13px; color: #334155;">
-                <strong>Updated UUID:</strong> <code>${data.uuid}</code><br />
-                <strong>Previous UUID:</strong> <code>${data.previousUuid || 'None'}</code><br />
-                <strong>Time:</strong> ${data.timestamp}
-              </div>
-              <div style="margin-top: 10px; font-size: 12px; font-weight: bold; color: #475569;">Collections:</div>
-              <div class="chips">${collections || '<span class="chip">None</span>'}</div>
-              <pre>${JSON.stringify(data, null, 2)}</pre>
-            </div>
-          `;
+        if (Array.isArray(data.receivedLogs) && data.receivedLogs.length > 0) {
+          data.receivedLogs.forEach((entry) => {
+            appendBlock(
+              `[${entry.time}] [${entry.label}]\n` + JSON.stringify(entry.payload, null, 2)
+            );
+          });
         } else {
-          previewScreen.innerHTML = `
-            <div class="dash-card">
-              <span class="err-pill">LOGIN FAILED</span>
-              <h3 style="margin: 4px 0 8px;">Hindi nakapag-login</h3>
-              <pre>${JSON.stringify(data, null, 2)}</pre>
-            </div>
-          `;
+          appendBlock(`[${new Date().toISOString()}] [RAW_RESPONSE]\n` + JSON.stringify(data, null, 2));
         }
       } catch (err) {
-        previewScreen.innerHTML = `
-          <div class="dash-card">
-            <span class="err-pill">ERROR</span>
-            <h3 style="margin: 4px 0 8px;">Request Error</h3>
-            <pre>${JSON.stringify({ error: err.message }, null, 2)}</pre>
-          </div>
-        `;
+        appendBlock(`[${new Date().toISOString()}] [FETCH_ERROR]\n` + JSON.stringify({ error: err.message }, null, 2));
       } finally {
         loginBtn.disabled = false;
       }
-    }
-
-    loginBtn.addEventListener('click', runLogin);
-    resetBtn.addEventListener('click', resetToLoginScreen);
-    bindInnerEvents();
+    });
   </script>
 </body>
 </html>
