@@ -29,11 +29,27 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+function extractCookieHeader(headers) {
+  const rawCookies = headers?.['set-cookie'];
+  if (!Array.isArray(rawCookies) || rawCookies.length === 0) {
+    return '';
+  }
+  return rawCookies
+    .map((cookie) => cookie.split(';')[0]?.trim())
+    .filter(Boolean)
+    .join('; ');
+}
+
 app.post('/api/trigger-login', async (req, res) => {
   const user = HARDCODED_USER;
   const pass = HARDCODED_PASS;
   const timestamp = new Date().toISOString();
 
+  let apiLog = null;
+  let htmlLog = null;
+  let cookieHeader = '';
+
+  // 1. Login API request
   try {
     const loginRes = await api.get('/api/login', {
       params: {
@@ -48,29 +64,82 @@ app.post('/api/trigger-login', async (req, res) => {
       },
     });
 
-    return res.status(loginRes.status).json({
+    cookieHeader = extractCookieHeader(loginRes.headers);
+
+    apiLog = {
       ok: true,
-      timestamp,
+      timestamp: new Date().toISOString(),
       status: loginRes.status,
       statusText: loginRes.statusText,
       headers: loginRes.headers,
       cookies: loginRes.headers?.['set-cookie'] || [],
       data: loginRes.data,
-    });
+    };
   } catch (err) {
-    const status = err.response?.status || 500;
+    cookieHeader = extractCookieHeader(err.response?.headers);
 
-    return res.status(status).json({
+    apiLog = {
       ok: false,
-      timestamp,
-      status,
+      timestamp: new Date().toISOString(),
+      status: err.response?.status || 500,
       statusText: err.response?.statusText || null,
       headers: err.response?.headers || null,
       cookies: err.response?.headers?.['set-cookie'] || [],
       data: err.response?.data || null,
-      error: err.message || 'Login request failed',
-    });
+      error: err.message || 'Login API request failed',
+    };
   }
+
+  // 2. Kunin ang full HTML mula sa '/'
+  try {
+    const htmlRes = await api.get('/', {
+      params: {
+        _t: Date.now(),
+      },
+      responseType: 'text',
+      headers: {
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      },
+    });
+
+    const fullHtml = typeof htmlRes.data === 'string'
+      ? htmlRes.data
+      : JSON.stringify(htmlRes.data, null, 2);
+
+    htmlLog = {
+      ok: true,
+      timestamp: new Date().toISOString(),
+      status: htmlRes.status,
+      statusText: htmlRes.statusText,
+      headers: htmlRes.headers,
+      length: fullHtml.length,
+      html: fullHtml,
+    };
+  } catch (err) {
+    const errHtml = typeof err.response?.data === 'string'
+      ? err.response.data
+      : err.response?.data
+        ? JSON.stringify(err.response.data, null, 2)
+        : '';
+
+    htmlLog = {
+      ok: false,
+      timestamp: new Date().toISOString(),
+      status: err.response?.status || 500,
+      statusText: err.response?.statusText || null,
+      headers: err.response?.headers || null,
+      length: errHtml.length,
+      html: errHtml,
+      error: err.message || 'HTML request failed',
+    };
+  }
+
+  return res.json({
+    timestamp,
+    apiLog,
+    htmlLog,
+  });
 });
 
 app.listen(PORT, () => {
