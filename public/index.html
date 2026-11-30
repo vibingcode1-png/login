@@ -1,145 +1,203 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Titus Vision JSON API Scanner Logs</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API & HTML Log Viewer</title>
   <style>
-    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
       background: #0f172a;
-      color: #f8fafc;
+      color: #e2e8f0;
       margin: 0;
-      padding: 16px;
+      padding: 20px;
     }
-    .wrap {
-      max-width: 880px;
-      margin: 0 auto;
-    }
-    .bar {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
+    .top-bar {
       display: flex;
-      flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      margin-bottom: 20px;
     }
-    .btn-login {
+    button {
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: bold;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .btn-login:hover { background: #1d4ed8; }
-    .btn-login:disabled { background: #475569; cursor: not-allowed; }
-    .btn-clear {
+    button:hover {
+      background: #1d4ed8;
+    }
+    button.copy-btn {
       background: #334155;
-      color: #e2e8f0;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 8px;
+      padding: 6px 12px;
       font-size: 13px;
-      cursor: pointer;
     }
-    .log-box {
-      background: #020617;
+    button.copy-btn:hover {
+      background: #475569;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .panel {
+      background: #1e293b;
       border: 1px solid #334155;
-      border-radius: 10px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0b1120;
+      border-bottom: 1px solid #334155;
+    }
+    .panel-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+    pre {
+      margin: 0;
       padding: 14px;
-      min-height: 400px;
-      max-height: 75vh;
-      overflow-y: auto;
-      font-family: monospace;
-      font-size: 12.5px;
+      max-height: 500px;
+      overflow: auto;
+      font-size: 12px;
       line-height: 1.5;
       white-space: pre-wrap;
       word-break: break-word;
     }
+    #statusText {
+      font-size: 13px;
+      color: #94a3b8;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="bar">
-      <div>
-        <strong>JSON API Scanner Logs</strong>
-        <div style="font-size: 12px; color: #94a3b8;">Target: <code>https://vision.hmwsinc.com:4200</code></div>
+  <div class="top-bar">
+    <button id="runBtn" type="button">Run Login + Fetch HTML</button>
+    <span id="statusText">Ready</span>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">API Response Log</span>
+        <button id="copyApiBtn" class="copy-btn" type="button">Copy API Log</button>
       </div>
-      <div style="display: flex; gap: 8px;">
-        <button id="clearBtn" class="btn-clear" type="button">Clear Logs</button>
-        <button id="loginBtn" class="btn-login" type="button">Log In &amp; Scan JSON API</button>
-      </div>
+      <pre id="apiLogBox">No API log yet.</pre>
     </div>
 
-    <div id="logBox" class="log-box">[Waiting for received logs...]</div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Full HTML Log</span>
+        <button id="copyHtmlBtn" class="copy-btn" type="button">Copy HTML Log</button>
+      </div>
+      <pre id="htmlLogBox">No HTML log yet.</pre>
+    </div>
   </div>
 
   <script>
-    const loginBtn = document.getElementById('loginBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const logBox = document.getElementById('logBox');
+    const runBtn = document.getElementById('runBtn');
+    const statusText = document.getElementById('statusText');
+    const apiLogBox = document.getElementById('apiLogBox');
+    const htmlLogBox = document.getElementById('htmlLogBox');
+    const copyApiBtn = document.getElementById('copyApiBtn');
+    const copyHtmlBtn = document.getElementById('copyHtmlBtn');
 
-    let currentUuid = null;
-    let firstClick = true;
-
-    function appendBlock(text) {
-      if (firstClick) {
-        logBox.textContent = '';
-        firstClick = false;
-      }
-      logBox.textContent += (logBox.textContent ? '\n\n' : '') + text;
-      logBox.scrollTop = logBox.scrollHeight;
+    function formatApiLog(apiLog) {
+      if (!apiLog) return 'No API log available.';
+      return JSON.stringify(
+        {
+          ok: apiLog.ok,
+          timestamp: apiLog.timestamp,
+          status: apiLog.status,
+          statusText: apiLog.statusText,
+          cookies: apiLog.cookies,
+          headers: apiLog.headers,
+          data: apiLog.data,
+          ...(apiLog.error ? { error: apiLog.error } : {}),
+        },
+        null,
+        2
+      );
     }
 
-    clearBtn.addEventListener('click', () => {
-      logBox.textContent = '';
-      firstClick = false;
-    });
+    function formatHtmlLog(htmlLog) {
+      if (!htmlLog) return 'No HTML log available.';
+      const meta = [
+        `ok: ${htmlLog.ok}`,
+        `timestamp: ${htmlLog.timestamp}`,
+        `status: ${htmlLog.status} ${htmlLog.statusText || ''}`.trim(),
+        `length: ${htmlLog.length ?? 0} chars`,
+        htmlLog.error ? `error: ${htmlLog.error}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n');
 
-    loginBtn.addEventListener('click', async () => {
-      loginBtn.disabled = true;
+      return `${meta}\n\n--- FULL HTML ---\n${htmlLog.html || ''}`;
+    }
+
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const oldText = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = oldText;
+        }, 1200);
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+        const oldText = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = oldText;
+        }, 1200);
+      }
+    }
+
+    runBtn.addEventListener('click', async () => {
+      runBtn.disabled = true;
+      statusText.textContent = 'Requesting /api/login and full HTML...';
 
       try {
         const res = await fetch('/api/trigger-login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ previousUuid: currentUuid })
+          body: JSON.stringify({}),
         });
-        const data = await res.json();
+        const payload = await res.json();
 
-        if (data.loggedIn && data.uuid) {
-          currentUuid = data.uuid;
-        }
-
-        if (Array.isArray(data.jsonEndpoints) && data.jsonEndpoints.length > 0) {
-          appendBlock(
-            `[${new Date().toISOString()}] [SUMMARY_JSON_ENDPOINTS]\n` +
-            JSON.stringify(data.jsonEndpoints, null, 2)
-          );
-        }
-
-        if (Array.isArray(data.receivedLogs) && data.receivedLogs.length > 0) {
-          data.receivedLogs.forEach((entry) => {
-            appendBlock(
-              `[${entry.time}] [${entry.label}]\n` + JSON.stringify(entry.payload, null, 2)
-            );
-          });
-        } else {
-          appendBlock(`[${new Date().toISOString()}] [RAW_RESPONSE]\n` + JSON.stringify(data, null, 2));
-        }
+        apiLogBox.textContent = formatApiLog(payload.apiLog);
+        htmlLogBox.textContent = formatHtmlLog(payload.htmlLog);
+        statusText.textContent = `Done at ${new Date().toLocaleTimeString()}`;
       } catch (err) {
-        appendBlock(`[${new Date().toISOString()}] [FETCH_ERROR]\n` + JSON.stringify({ error: err.message }, null, 2));
+        statusText.textContent = `Error: ${err.message}`;
       } finally {
-        loginBtn.disabled = false;
+        runBtn.disabled = false;
       }
+    });
+
+    copyApiBtn.addEventListener('click', () => {
+      copyText(apiLogBox.textContent, copyApiBtn);
+    });
+
+    copyHtmlBtn.addEventListener('click', () => {
+      copyText(htmlLogBox.textContent, copyHtmlBtn);
     });
   </script>
 </body>
