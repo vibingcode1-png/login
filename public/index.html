@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vision Live Webpage Preview</title>
+  <title>Vision Login Preview</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,21 +13,20 @@
       padding: 20px;
     }
     .container {
-      max-width: 960px;
+      max-width: 860px;
       margin: 0 auto;
     }
-    .panel {
+    .card {
       background: #1f2937;
       border: 1px solid #374151;
       border-radius: 10px;
       padding: 18px;
       margin-bottom: 16px;
     }
-    .controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 12px;
+    .meta {
+      font-size: 14px;
+      color: #d1d5db;
+      margin-bottom: 12px;
     }
     button {
       background: #2563eb;
@@ -38,119 +37,119 @@
       font-weight: bold;
       cursor: pointer;
     }
-    button.secondary {
-      background: #374151;
+    button:hover {
+      background: #1d4ed8;
     }
     button:disabled {
       background: #4b5563;
       cursor: not-allowed;
     }
-    .status {
-      font-size: 14px;
-      color: #93c5fd;
-      margin-bottom: 10px;
-    }
-    .preview-box {
+    .frame-wrap {
       background: #0b1120;
       border: 1px solid #334155;
       border-radius: 8px;
-      min-height: 360px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
+      margin-bottom: 12px;
     }
-    .preview-box img {
+    iframe {
       width: 100%;
-      height: auto;
+      height: 340px;
+      border: 0;
       display: block;
+      background: #ffffff;
     }
-    .placeholder {
-      color: #9ca3af;
-      padding: 24px;
-      text-align: center;
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      background: #374151;
+    }
+    .badge-ok {
+      background: #065f46;
+      color: #a7f3d0;
+    }
+    .badge-err {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+    pre {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      max-height: 360px;
+      margin: 0;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="panel">
-      <h2>Vision Live Webpage Preview</h2>
-      <div>User: <strong>hanz</strong> &nbsp;|&nbsp; Pass: <strong>123456789</strong> (hardcoded)</div>
-      <div class="controls">
-        <button id="loadLoginBtn" type="button" class="secondary">1. Load Login Page</button>
-        <button id="loginBtn" type="button">Log In</button>
+    <div class="card">
+      <h2>Vision Live Preview</h2>
+      <div class="meta">
+        Target: <strong>https://vision.hmwsinc.com:4200/#/login</strong><br />
+        User: <strong>hanz</strong> &nbsp;|&nbsp; Pass: <strong>123456789</strong> (hardcoded)
       </div>
+
+      <div class="frame-wrap">
+        <iframe id="siteFrame" src="https://vision.hmwsinc.com:4200/#/login" title="Vision Login Page"></iframe>
+      </div>
+
+      <button id="loginBtn" type="button">Log In</button>
     </div>
 
-    <div class="panel">
-      <div id="statusText" class="status">Naglo-load ng login page...</div>
-      <div class="preview-box" id="previewBox">
-        <div class="placeholder">Naghihintay ng live preview ng login webpage...</div>
-      </div>
+    <div class="card">
+      <h3>Live Result Preview</h3>
+      <div id="badge" class="badge">Idle - Hindi pa nagla-login</div>
+      <div id="summary" class="meta">Pindutin ang "Log In" para mag-request at makita ang live result.</div>
+      <pre id="preview">{}</pre>
     </div>
   </div>
 
   <script>
-    const loadLoginBtn = document.getElementById('loadLoginBtn');
     const loginBtn = document.getElementById('loginBtn');
-    const statusText = document.getElementById('statusText');
-    const previewBox = document.getElementById('previewBox');
-
-    function setButtonsDisabled(disabled) {
-      loadLoginBtn.disabled = disabled;
-      loginBtn.disabled = disabled;
-    }
-
-    function renderImage(src, altText) {
-      if (!src) return;
-      previewBox.innerHTML = `<img src="${src}" alt="${altText}" />`;
-    }
-
-    async function openLoginPage() {
-      setButtonsDisabled(true);
-      statusText.textContent = 'Binubuksan ang https://vision.hmwsinc.com:4200/#/login sa preview...';
-      try {
-        const res = await fetch('/api/open-login-page', { method: 'POST' });
-        const data = await res.json();
-        if (data.ok && data.image) {
-          renderImage(data.image, 'Login Page Preview');
-          statusText.textContent = `Nasa Login Page na (${data.url}). Pindutin ang "Log In" para mag-login sa preview.`;
-        } else {
-          statusText.textContent = `Error: ${data.error || 'Hindi na-load ang login page'}`;
-        }
-      } catch (err) {
-        statusText.textContent = `Network error: ${err.message}`;
-      } finally {
-        setButtonsDisabled(false);
-      }
-    }
-
-    loadLoginBtn.addEventListener('click', openLoginPage);
+    const badge = document.getElementById('badge');
+    const summary = document.getElementById('summary');
+    const preview = document.getElementById('preview');
 
     loginBtn.addEventListener('click', async () => {
-      setButtonsDisabled(true);
-      statusText.textContent = 'Nilalagay ang hanz / 123456789 at pinipindot ang Log In sa webpage...';
+      loginBtn.disabled = true;
+      badge.className = 'badge';
+      badge.textContent = 'Logging in...';
+      summary.textContent = 'Nagpapadala ng login request...';
+
       try {
-        const res = await fetch('/api/perform-login', { method: 'POST' });
+        const res = await fetch('/api/trigger-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
         const data = await res.json();
-        if (data.image) {
-          renderImage(data.image, 'After Login Preview');
-        }
-        if (data.ok) {
-          statusText.textContent = `Tapos na ang login action! Current URL sa preview: ${data.url}`;
+
+        if (data.loggedIn) {
+          badge.className = 'badge badge-ok';
+          badge.textContent = 'LOGGED IN';
+          summary.textContent = 'Logged in si ' + data.user + ' (UUID: ' + data.uuid + ')';
         } else {
-          statusText.textContent = `Nagka-issue sa login: ${data.error || 'Unknown error'}`;
+          badge.className = 'badge badge-err';
+          badge.textContent = 'FAILED';
+          summary.textContent = 'Hindi nakapag-login. Tingnan ang details sa ibaba.';
         }
+
+        preview.textContent = JSON.stringify(data, null, 2);
       } catch (err) {
-        statusText.textContent = `Network error: ${err.message}`;
+        badge.className = 'badge badge-err';
+        badge.textContent = 'ERROR';
+        summary.textContent = err.message;
+        preview.textContent = JSON.stringify({ error: err.message }, null, 2);
       } finally {
-        setButtonsDisabled(false);
+        loginBtn.disabled = false;
       }
     });
-
-    // Pagbukas ng page, ipakita muna ang login webpage sa preview
-    openLoginPage();
   </script>
 </body>
 </html>
