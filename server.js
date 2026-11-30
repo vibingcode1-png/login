@@ -31,43 +31,61 @@ app.get('/', (req, res) => {
 app.post('/api/trigger-login', async (req, res) => {
   const user = HARDCODED_USER;
   const pass = HARDCODED_PASS;
+  const previousUuid = req.body?.previousUuid || null;
 
   try {
+    // 1. Laging bagong request sa /api/login para makuha ang pinakabagong UUID
     const loginRes = await api.get('/api/login', {
-      params: { user, pass },
+      params: {
+        user,
+        pass,
+        _t: Date.now(),
+      },
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        'Cache-Control': 'no-cache',
       },
     });
 
     const loginInfo = loginRes.data?.Login;
     const isSuccess = loginInfo?.result === 'Success';
+    const updatedUuid = loginInfo?.uuid || null;
 
-    if (!isSuccess) {
+    if (!isSuccess || !updatedUuid) {
       return res.status(401).json({
         loggedIn: false,
         timestamp: new Date().toISOString(),
         user,
+        previousUuid,
+        uuid: updatedUuid,
         loginResponse: loginRes.data,
       });
     }
 
+    // 2. Kunin ang employee data gamit ang bagong updatedUuid
     let employeeData = null;
     try {
       const empRes = await api.get(
-        `/api/domain/hmws/employees/${encodeURIComponent(user)}`
+        `/api/domain/hmws/employees/${encodeURIComponent(user)}`,
+        {
+          params: { uuid: updatedUuid, _t: Date.now() },
+        }
       );
       employeeData = empRes.data;
     } catch (empErr) {
-      employeeData = { error: empErr.message };
+      employeeData = {
+        error: empErr.response?.data || empErr.message || 'Employee fetch failed',
+      };
     }
 
     return res.json({
       loggedIn: true,
       timestamp: new Date().toISOString(),
       user,
-      uuid: loginInfo.uuid,
+      previousUuid,
+      uuid: updatedUuid,
+      uuidChanged: previousUuid ? previousUuid !== updatedUuid : true,
       temporaryPassword: loginInfo.temporaryPassword,
       loginResponse: loginRes.data,
       employee: employeeData,
@@ -77,6 +95,7 @@ app.post('/api/trigger-login', async (req, res) => {
       loggedIn: false,
       timestamp: new Date().toISOString(),
       user,
+      previousUuid,
       error: err.response?.data || err.message || 'Request failed',
     });
   }
