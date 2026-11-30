@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 3000;
 
 const BASE_URL = 'https://vision.hmwsinc.com:4200';
 const HARDCODED_USER = 'hanz';
-const HARDCODED_PASS = '1234567';
+const HARDCODED_PASS = '123456789';
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -32,9 +32,19 @@ app.post('/api/trigger-login', async (req, res) => {
   const user = HARDCODED_USER;
   const pass = HARDCODED_PASS;
   const previousUuid = req.body?.previousUuid || null;
+  const now = () => new Date().toISOString();
+
+  const receivedLogs = [];
+  const pushReceived = (label, payload) => {
+    receivedLogs.push({
+      time: now(),
+      label,
+      payload,
+    });
+  };
 
   try {
-    // 1. Laging bagong request sa /api/login para makuha ang pinakabagong UUID
+    // 1. Request sa /api/login at kunin ang aktwal na response na natanggap mula sa website
     const loginRes = await api.get('/api/login', {
       params: {
         user,
@@ -48,6 +58,13 @@ app.post('/api/trigger-login', async (req, res) => {
       },
     });
 
+    pushReceived('LOGIN_RESPONSE', {
+      status: loginRes.status,
+      statusText: loginRes.statusText,
+      headers: loginRes.headers,
+      data: loginRes.data,
+    });
+
     const loginInfo = loginRes.data?.Login;
     const isSuccess = loginInfo?.result === 'Success';
     const updatedUuid = loginInfo?.uuid || null;
@@ -55,15 +72,15 @@ app.post('/api/trigger-login', async (req, res) => {
     if (!isSuccess || !updatedUuid) {
       return res.status(401).json({
         loggedIn: false,
-        timestamp: new Date().toISOString(),
+        timestamp: now(),
         user,
         previousUuid,
         uuid: updatedUuid,
-        loginResponse: loginRes.data,
+        receivedLogs,
       });
     }
 
-    // 2. Kunin ang employee data gamit ang bagong updatedUuid
+    // 2. Request sa employee endpoint at kunin ang aktwal na response na natanggap
     let employeeData = null;
     try {
       const empRes = await api.get(
@@ -73,30 +90,49 @@ app.post('/api/trigger-login', async (req, res) => {
         }
       );
       employeeData = empRes.data;
+
+      pushReceived('EMPLOYEE_RESPONSE', {
+        status: empRes.status,
+        statusText: empRes.statusText,
+        headers: empRes.headers,
+        data: empRes.data,
+      });
     } catch (empErr) {
-      employeeData = {
-        error: empErr.response?.data || empErr.message || 'Employee fetch failed',
+      const errPayload = {
+        status: empErr.response?.status || null,
+        statusText: empErr.response?.statusText || null,
+        headers: empErr.response?.headers || null,
+        data: empErr.response?.data || empErr.message || 'Employee fetch failed',
       };
+      employeeData = { error: errPayload };
+      pushReceived('EMPLOYEE_ERROR_RESPONSE', errPayload);
     }
 
     return res.json({
       loggedIn: true,
-      timestamp: new Date().toISOString(),
+      timestamp: now(),
       user,
       previousUuid,
       uuid: updatedUuid,
       uuidChanged: previousUuid ? previousUuid !== updatedUuid : true,
-      temporaryPassword: loginInfo.temporaryPassword,
-      loginResponse: loginRes.data,
       employee: employeeData,
+      receivedLogs,
     });
   } catch (err) {
+    const errPayload = {
+      status: err.response?.status || null,
+      statusText: err.response?.statusText || null,
+      headers: err.response?.headers || null,
+      data: err.response?.data || err.message || 'Request failed',
+    };
+    pushReceived('LOGIN_ERROR_RESPONSE', errPayload);
+
     return res.status(500).json({
       loggedIn: false,
-      timestamp: new Date().toISOString(),
+      timestamp: now(),
       user,
       previousUuid,
-      error: err.response?.data || err.message || 'Request failed',
+      receivedLogs,
     });
   }
 });
