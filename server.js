@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 3000;
 
 const BASE_URL = 'https://vision.hmwsinc.com:4200';
 const HARDCODED_USER = 'hanz';
-const HARDCODED_PASS = '123456789';
+const HARDCODED_PASS = '1234567';
 
 const api = axios.create({
   baseURL: BASE_URL,
