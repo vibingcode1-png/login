@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vision Login Preview</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .meta {
+      font-size: 14px;
+      color: #d1d5db;
+      margin-bottom: 14px;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    button:disabled {
+      background: #4b5563;
+      cursor: not-allowed;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      background: #374151;
+      color: #e5e7eb;
+    }
+    .status-success {
+      background: #065f46;
+      color: #a7f3d0;
+    }
+    .status-error {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+    pre {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.45;
+      max-height: 420px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2>Titus Vision Auto-Login</h2>
+      <div class="meta">
+        Target: <strong>https://vision.hmwsinc.com:4200</strong><br />
+        Employee / User: <strong>hanz</strong> &nbsp;|&nbsp; Password: <strong>123456789</strong> (hardcoded)
+      </div>
+      <button id="loginBtn" type="button">Log In</button>
+    </div>
+
+    <div class="card">
+      <h3>Live Preview</h3>
+      <div id="statusBadge" class="status-badge">Idle - Hindi pa nagre-request</div>
+      <div id="summaryText" class="meta">Pindutin ang "Log In" button sa itaas para makita ang live result.</div>
+      <pre id="previewBox">{}</pre>
+    </div>
+  </div>
+
+  <script>
+    const loginBtn = document.getElementById('loginBtn');
+    const statusBadge = document.getElementById('statusBadge');
+    const summaryText = document.getElementById('summaryText');
+    const previewBox = document.getElementById('previewBox');
+
+    loginBtn.addEventListener('click', async () => {
+      loginBtn.disabled = true;
+      statusBadge.className = 'status-badge';
+      statusBadge.textContent = 'Logging in...';
+      summaryText.textContent = 'Nagpapadala ng request sa https://vision.hmwsinc.com:4200...';
+
+      try {
+        const res = await fetch('/api/trigger-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+
+        if (data.loggedIn) {
+          statusBadge.className = 'status-badge status-success';
+          statusBadge.textContent = 'LOGGED IN';
+          const empName = data.employee?.name || data.user;
+          const empId =
+            data.employee?.properties?.find((p) => p.name === 'ID')?.value || 'N/A';
+          summaryText.textContent =
+            'Matagumpay na naka-login si ' +
+            empName +
+            ' (ID: ' +
+            empId +
+            ', UUID: ' +
+            data.uuid +
+            ') noong ' +
+            data.timestamp;
+        } else {
+          statusBadge.className = 'status-badge status-error';
+          statusBadge.textContent = 'LOGIN FAILED';
+          summaryText.textContent = 'Hindi nakapag-login. Tingnan ang detalye sa ibaba.';
+        }
+
+        previewBox.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        statusBadge.className = 'status-badge status-error';
+        statusBadge.textContent = 'ERROR';
+        summaryText.textContent = 'Nagka-error habang kumokonekta sa server.';
+        previewBox.textContent = JSON.stringify({ error: err.message }, null, 2);
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
