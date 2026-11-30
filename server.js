@@ -28,6 +28,17 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+function extractCookieHeader(headers) {
+  const rawCookies = headers?.['set-cookie'];
+  if (!Array.isArray(rawCookies) || rawCookies.length === 0) {
+    return '';
+  }
+  return rawCookies
+    .map((cookie) => cookie.split(';')[0]?.trim())
+    .filter(Boolean)
+    .join('; ');
+}
+
 app.post('/api/trigger-login', async (req, res) => {
   const user = HARDCODED_USER;
   const pass = HARDCODED_PASS;
@@ -44,7 +55,7 @@ app.post('/api/trigger-login', async (req, res) => {
   };
 
   try {
-    // 1. Request sa /api/login at kunin ang aktwal na response na natanggap mula sa website
+    // 1. Login request para makuha ang fresh UUID at session cookie (JSESSIONID)
     const loginRes = await api.get('/api/login', {
       params: {
         user,
@@ -58,10 +69,13 @@ app.post('/api/trigger-login', async (req, res) => {
       },
     });
 
+    const cookieHeader = extractCookieHeader(loginRes.headers);
+
     pushReceived('LOGIN_RESPONSE', {
       status: loginRes.status,
       statusText: loginRes.statusText,
       headers: loginRes.headers,
+      extractedCookie: cookieHeader || null,
       data: loginRes.data,
     });
 
@@ -80,15 +94,23 @@ app.post('/api/trigger-login', async (req, res) => {
       });
     }
 
-    // 2. Request sa employee endpoint at kunin ang aktwal na response na natanggap
+    // 2. Kunin ang employee data gamit ang JSESSIONID cookie at updatedUuid
     let employeeData = null;
     try {
       const empRes = await api.get(
         `/api/domain/hmws/employees/${encodeURIComponent(user)}`,
         {
-          params: { uuid: updatedUuid, _t: Date.now() },
+          params: {
+            uuid: updatedUuid,
+            _t: Date.now(),
+          },
+          headers: {
+            ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+            'X-UUID': updatedUuid,
+          },
         }
       );
+
       employeeData = empRes.data;
 
       pushReceived('EMPLOYEE_RESPONSE', {
@@ -115,6 +137,7 @@ app.post('/api/trigger-login', async (req, res) => {
       previousUuid,
       uuid: updatedUuid,
       uuidChanged: previousUuid ? previousUuid !== updatedUuid : true,
+      cookieUsed: cookieHeader || null,
       employee: employeeData,
       receivedLogs,
     });
