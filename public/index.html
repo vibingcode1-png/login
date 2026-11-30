@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Titus Vision Received Logs</title>
+  <title>Titus Vision JSON API Scanner Logs</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -14,7 +14,7 @@
       padding: 16px;
     }
     .wrap {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
     }
     .bar {
@@ -55,7 +55,7 @@
       border: 1px solid #334155;
       border-radius: 10px;
       padding: 14px;
-      min-height: 380px;
+      min-height: 400px;
       max-height: 75vh;
       overflow-y: auto;
       font-family: monospace;
@@ -70,16 +70,16 @@
   <div class="wrap">
     <div class="bar">
       <div>
-        <strong>Received Logs from vision.hmwsinc.com:4200</strong>
-        <div style="font-size: 12px; color: #94a3b8;">User: <code>hanz</code> | Pass: <code>123456789</code></div>
+        <strong>JSON API Scanner Logs</strong>
+        <div style="font-size: 12px; color: #94a3b8;">Target: <code>https://vision.hmwsinc.com:4200</code></div>
       </div>
       <div style="display: flex; gap: 8px;">
         <button id="clearBtn" class="btn-clear" type="button">Clear Logs</button>
-        <button id="loginBtn" class="btn-login" type="button">Log In</button>
+        <button id="loginBtn" class="btn-login" type="button">Log In &amp; Scan JSON API</button>
       </div>
     </div>
 
-    <div id="logBox" class="log-box">[Waiting for received logs from website...]</div>
+    <div id="logBox" class="log-box">[Waiting for received logs...]</div>
   </div>
 
   <script>
@@ -117,6 +117,13 @@
 
         if (data.loggedIn && data.uuid) {
           currentUuid = data.uuid;
+        }
+
+        if (Array.isArray(data.jsonEndpoints) && data.jsonEndpoints.length > 0) {
+          appendBlock(
+            `[${new Date().toISOString()}] [SUMMARY_JSON_ENDPOINTS]\n` +
+            JSON.stringify(data.jsonEndpoints, null, 2)
+          );
         }
 
         if (Array.isArray(data.receivedLogs) && data.receivedLogs.length > 0) {
